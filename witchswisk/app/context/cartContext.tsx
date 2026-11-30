@@ -15,7 +15,7 @@ export type CartItem = {
 }
 
 // information our box holds
-export type BoxStatus = "in_progress" | "complete";
+export type BoxStatus = "in-progress" | "complete";
 
 export type Box = {
     id: string,

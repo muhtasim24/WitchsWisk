@@ -38,3 +38,16 @@ export type CartProduct = {
         name: string
     };
 }
+
+export type BoxStatus = "in-progress" | "complete";
+
+export type Box = {
+    id: string,
+    status: BoxStatus;
+    items: BoxItem[];
+}
+
+export type BoxItem = {
+    id: string,
+    product_id: number,
+}

@@ -43,6 +43,16 @@ export default function Card( { product, onClick } : Props) {
                     </button>
                 )}
             </div>
+            
+            <div className="mt-auto pt-3">
+                {product.in_stock ? (
+                    <AddCartBtn product={product}/>
+                ) : (
+                    <button disabled className="px-4 py-2 rounded-lg bg-gray-500 text-white/70 cursor-not-allowed font-semibold">
+                        Out of Stock
+                    </button>
+                )}
+            </div>
         </div>
     )
 }
