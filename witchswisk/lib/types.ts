@@ -41,13 +41,15 @@ export type CartProduct = {
 
 export type BoxStatus = "in-progress" | "complete";
 
+export type BoxItem = {
+    id: string;         // uuid, one per slot
+    product_id: number;
+};
+
 export type Box = {
-    id: string,
+    id: string;
     status: BoxStatus;
     items: BoxItem[];
-}
+};
 
-export type BoxItem = {
-    id: string,
-    product_id: number,
-}
+export const BOX_SIZE = 4;

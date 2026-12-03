@@ -1,6 +1,8 @@
 'use client';
 
 import { createContext, ReactNode, useContext, useEffect, useState, useRef } from "react";
+import type { BoxItem } from "@/lib/types";
+import { BOX_SIZE } from "@/lib/types";
 
 type CartProviderProps = {
     children: ReactNode
@@ -14,19 +16,6 @@ export type CartItem = {
     quantity: number // can get price from price X quantity
 }
 
-// information our box holds
-export type BoxStatus = "in-progress" | "complete";
-
-export type Box = {
-    id: string,
-    status: BoxStatus;
-    items: BoxItem[];
-}
-export type BoxItem = {
-    id: string,
-    product_id: number,
-}
-
 
 // what do we need to be able to do with our cart
 // add, increment, decrement, remove, how many items in our cart
@@ -36,10 +25,15 @@ type CartContextType = {
     decreaseCartQuantity: (id: number) => void
     removeFromCart: (id: number) => void
     cartItems: CartItem[]
-    boxItems: Box[]
     addToCart: (id: number) => void
     loadCart: () => Promise<void>
     isLoading: boolean;
+    boxItems: BoxItem[]
+    // slotsLeft: number
+    addToBox: (id: number, count?: number) => void
+    // removeFromBox: (boxItemId: string) => void
+    // countInBox: (productId: number) => number
+    // clearBox: () => void
 }
 
 
@@ -54,7 +48,7 @@ export function useCart() {
 export function CartProvider( { children } : CartProviderProps) {
     // need a place to store our cart information, for now using useState to store that
     const[cartItems, setCartItems] = useState<CartItem[]>([])
-    const[boxItems, setBoxItems] = useState<Box[]>([])
+    const[boxItems, setBoxItems] = useState<BoxItem[]>([])
     const[isLoading, setIsLoading] = useState(false);
     const lockButton = useRef(false);
 
@@ -64,6 +58,52 @@ export function CartProvider( { children } : CartProviderProps) {
         initialLoad.current = loadCart();
     }, []);
 
+    
+    // add the box 
+    function addToBox(id: number) {
+        console.log("ADDING TO BOX product id:", id);
+        setBoxItems(currItems => {
+            const findItem = currItems.find(item => item.product_id === id);
+            
+            // if we cant find the item in the box, we return a copy and add the new
+            if (!findItem) {
+                return [...currItems, {id: "Hi", product_id: id}]
+            } else {
+                return currItems;
+            }
+        })
+    }
+
+    // derived — recalculated every render, never stored
+    const slotsLeft = BOX_SIZE - boxItems.length;
+
+    // function addToBox(productId: number, count: number = 1) {
+    //     setBoxItems(currItems => {
+    //         const room = BOX_SIZE - currItems.length;
+    //         const toAdd = Math.min(count, room);
+    //         if (toAdd <= 0) return currItems;
+
+    //         const newItems: BoxItem[] = Array.from({ length: toAdd }, () => ({
+    //             id: crypto.randomUUID(),
+    //             product_id: productId,
+    //         }));
+
+    //         return [...currItems, ...newItems];
+    //     });
+    // }
+
+    // function removeFromBox(boxItemId: string) {
+    //     setBoxItems(currItems => currItems.filter(item => item.id !== boxItemId));
+    // }
+
+    // function countInBox(productId: number) {
+    //     return boxItems.filter(item => item.product_id === productId).length;
+    // }
+
+    // function clearBox() {
+    //     setBoxItems([]);
+    // }
+    
     async function loadCart() {
         try {
             const res = await fetch("/api/cart", { cache: "no-store" });
@@ -78,8 +118,6 @@ export function CartProvider( { children } : CartProviderProps) {
             console.log("LOAD CART FAILED", error);
         }
     }
-
-    // add the box 
 
     // we get the product.id
     async function addToCart(id: number) {
@@ -231,7 +269,7 @@ export function CartProvider( { children } : CartProviderProps) {
     }
 
     return (
-        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading } }>
+        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox } }>
             {children}
         </CartContext.Provider>
     )

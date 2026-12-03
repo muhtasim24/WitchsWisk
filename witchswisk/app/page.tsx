@@ -118,7 +118,7 @@ export default async function Home() {
     </div>
 
 
-    <BoxBuilder/>
+    <BoxBuilder products={products}/>
 
 
     </div>
