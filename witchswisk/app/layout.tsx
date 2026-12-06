@@ -100,7 +100,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${dancing.variable} ${poppins.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${dancing.variable} ${poppins.variable} antialiased pb-20`}
       >
         <CartProvider>
           <NavBar/>

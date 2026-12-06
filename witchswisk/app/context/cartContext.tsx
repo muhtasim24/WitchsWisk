@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, ReactNode, useContext, useEffect, useState, useRef } from "react";
-import type { BoxItem } from "@/lib/types";
+import type { BoxItem, Box } from "@/lib/types";
 import { BOX_SIZE } from "@/lib/types";
 
 type CartProviderProps = {
@@ -33,7 +33,9 @@ type CartContextType = {
     addToBox: (productId: number) => void
     removeFromBox: (boxItemId: string) => void
     // countInBox: (productId: number) => number
-    clearBox: () => void
+    clearBox: () => void;
+    cartBoxes: Box[];
+    addBoxToCart: () => void;
 }
 
 
@@ -47,8 +49,9 @@ export function useCart() {
 
 export function CartProvider( { children } : CartProviderProps) {
     // need a place to store our cart information, for now using useState to store that
-    const[cartItems, setCartItems] = useState<CartItem[]>([])
-    const[boxItems, setBoxItems] = useState<BoxItem[]>([])
+    const[cartItems, setCartItems] = useState<CartItem[]>([]);
+    const[boxItems, setBoxItems] = useState<BoxItem[]>([]);
+    const[cartBoxes, setCartBoxes] = useState<Box[]>([]);
     const[isLoading, setIsLoading] = useState(false);
     const lockButton = useRef(false);
 
@@ -84,6 +87,22 @@ export function CartProvider( { children } : CartProviderProps) {
         setBoxItems([]);
     }
     
+    function addBoxToCart() {
+        // only full boxes can go in the cart
+        if (slotsLeft > 0) return;
+        console.log("ADDING BIX TOI CART");
+        // turn the builder's items into a box (in-memory id for now — server makes it later)
+        const newBox: Box = {
+            id: crypto.randomUUID(),
+            status: "complete",
+            items: boxItems,
+        };
+
+        setCartBoxes(currBoxes => [...currBoxes, newBox]);
+        console.log("BOXES IN CART", cartBoxes);
+        clearBox();
+    }
+
     async function loadCart() {
         try {
             const res = await fetch("/api/cart", { cache: "no-store" });
@@ -249,7 +268,7 @@ export function CartProvider( { children } : CartProviderProps) {
     }
 
     return (
-        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox, removeFromBox, clearBox, slotsLeft } }>
+        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox, removeFromBox, clearBox, slotsLeft, cartBoxes, addBoxToCart } }>
             {children}
         </CartContext.Provider>
     )
