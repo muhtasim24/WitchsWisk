@@ -71,7 +71,7 @@ export default async function Home() {
 
       {/* ABOUT ME SECTION*/}
       <div className="flex justify-center w-full mt-4">
-        <div className="bg-brand w-full max-w-2xl rounded-xl p-6 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center">
+        <div className="bg-brand w-full max-w-6xl rounded-xl p-4 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center">
 
           {/* Left Side */}
           <div className="shrink-0">

@@ -29,11 +29,11 @@ type CartContextType = {
     loadCart: () => Promise<void>
     isLoading: boolean;
     boxItems: BoxItem[]
-    // slotsLeft: number
-    addToBox: (id: number, count?: number) => void
-    // removeFromBox: (boxItemId: string) => void
+    slotsLeft: number
+    addToBox: (productId: number) => void
+    removeFromBox: (boxItemId: string) => void
     // countInBox: (productId: number) => number
-    // clearBox: () => void
+    clearBox: () => void
 }
 
 
@@ -58,51 +58,31 @@ export function CartProvider( { children } : CartProviderProps) {
         initialLoad.current = loadCart();
     }, []);
 
-    
-    // add the box 
-    function addToBox(id: number) {
-        console.log("ADDING TO BOX product id:", id);
-        setBoxItems(currItems => {
-            const findItem = currItems.find(item => item.product_id === id);
-            
-            // if we cant find the item in the box, we return a copy and add the new
-            if (!findItem) {
-                return [...currItems, {id: "Hi", product_id: id}]
-            } else {
-                return currItems;
-            }
-        })
-    }
-
-    // derived — recalculated every render, never stored
     const slotsLeft = BOX_SIZE - boxItems.length;
 
-    // function addToBox(productId: number, count: number = 1) {
-    //     setBoxItems(currItems => {
-    //         const room = BOX_SIZE - currItems.length;
-    //         const toAdd = Math.min(count, room);
-    //         if (toAdd <= 0) return currItems;
+    // add the box 
+    function addToBox(productId: number) {
+        console.log("ADDING TO BOX product id:", productId);
+        setBoxItems(currItems => {
+            //const findItem = currItems.find(item => item.product_id === id);
+            
+            // if we cant find the item in the box, we return a copy and add the new
+            if (currItems.length >= BOX_SIZE) return currItems;
 
-    //         const newItems: BoxItem[] = Array.from({ length: toAdd }, () => ({
-    //             id: crypto.randomUUID(),
-    //             product_id: productId,
-    //         }));
+            return [...currItems, {id: crypto.randomUUID(), product_id: productId}]
+        })
+    };
 
-    //         return [...currItems, ...newItems];
-    //     });
-    // }
+    function removeFromBox(boxItemId: string) {
+        console.log("removing from box");
+        setBoxItems(currItems => {
+            return currItems.filter(item => item.id !== boxItemId);
+        })
+    };
 
-    // function removeFromBox(boxItemId: string) {
-    //     setBoxItems(currItems => currItems.filter(item => item.id !== boxItemId));
-    // }
-
-    // function countInBox(productId: number) {
-    //     return boxItems.filter(item => item.product_id === productId).length;
-    // }
-
-    // function clearBox() {
-    //     setBoxItems([]);
-    // }
+    function clearBox() {
+        setBoxItems([]);
+    }
     
     async function loadCart() {
         try {
@@ -269,7 +249,7 @@ export function CartProvider( { children } : CartProviderProps) {
     }
 
     return (
-        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox } }>
+        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox, removeFromBox, clearBox, slotsLeft } }>
             {children}
         </CartContext.Provider>
     )

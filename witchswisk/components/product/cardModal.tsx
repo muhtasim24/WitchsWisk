@@ -1,8 +1,8 @@
 'use client';
 import type { Product } from "@/lib/types";
 import Image from "next/image";
-import AddCartBtn from "../cart/addCartBtn";
 import { X } from "lucide-react";
+import AddToBoxBtn from "../addToBoxBtn";
 
 
 type Props = {
@@ -47,7 +47,7 @@ export default function CardModal({ product, onClose }: Props) {
                             <p className="text-xs">{product.ingredients}</p>
                         </div>
 
-                        <AddCartBtn product={product} />
+                        <AddToBoxBtn product={product}/>
                     </div>
                 </div>
 

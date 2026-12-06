@@ -4,12 +4,13 @@ import { useState } from "react";
 import { BoxItem, Product, BOX_SIZE } from "@/lib/types";
 import { useCart } from "@/app/context/cartContext";
 import Image from "next/image";
+import { X } from "lucide-react";
 
 type Props = {
     products: Product[];
 }
 export default function BoxBuilder( {products}: Props ) {
-    const {addToCart, cartItems, boxItems, addToBox} = useCart()
+    const {addToCart, cartItems, boxItems, removeFromBox, clearBox, slotsLeft} = useCart()
 
     return (
         <div className="relative bg-brand flex items-center justify-between px-4 sm:px-6">
@@ -35,11 +36,21 @@ export default function BoxBuilder( {products}: Props ) {
                             {product && (
                                 <Image src={product.image} alt={product.name} fill sizes="96px" className="object-cover" />
                             )}
+                            <button
+                                onClick={() => removeFromBox(item.id)}
+                                aria-label={product ? `Remove ${product.name}` : "Remove"}
+                                className="absolute top-1 right-1 bg-black/50 rounded-full p-0.5 text-white/80 hover:text-white cursor-pointer"
+                            >
+                                <X size={16} />
+                            </button>
                         </div>
                     );
                 })}
             </div>
-            <button>Add to Cart</button>
+            <div className="flex flex-col gap-4">
+                <button disabled={slotsLeft > 0}>Add to Cart</button>
+                <button onClick={() => clearBox()}>Clear Box</button>
+            </div>
         </div>
     )
 }
