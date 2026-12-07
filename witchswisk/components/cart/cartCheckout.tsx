@@ -15,7 +15,7 @@ const TAX_RATE = 0.08875; // NY Sales Tax
 
 export default function CartCheckout( {products} : Props) {
 
-    const { cartItems, loadCart } = useCart();
+    const { cartItems, loadCart, cartBoxes } = useCart();
     const router = useRouter();
     const [fullName, setFullName] = useState("");
     const [streetAddress, setStreetAddress] = useState("");
@@ -37,14 +37,16 @@ export default function CartCheckout( {products} : Props) {
     // do calculations outside of rendering
     // start a running total, starts at 0
     // for each matching product to the cartItem, find the price and add to the total
-    const subTotal : number = cartItems.reduce( (sum, item) => {
-        const product = products.find(p => p.id === item.product_id);
-        if (!product) return sum;
+    // const subTotal : number = cartItems.reduce( (sum, item) => {
+    //     const product = products.find(p => p.id === item.product_id);
+    //     if (!product) return sum;
 
-        return sum + item.quantity * product.price;
-    }, 0);
+    //     return sum + item.quantity * product.price;
+    // }, 0);
 
-    const shippingPrice = cartItems.length > 0 ? SHIPPING_PRICE : 0;
+    const subTotal: number = cartBoxes.length * 50
+
+    const shippingPrice = cartBoxes.length > 0 ? SHIPPING_PRICE : 0;
     // const salesTax = subTotal * TAX_RATE;
     const totalPrice = subTotal + shippingPrice;
     

@@ -10,13 +10,13 @@ import { ShoppingCart, UserCircle, X } from "lucide-react";
 
 export default function NavBar() {
 
-    const { cartItems, loadCart } = useCart()
+    const { cartItems, loadCart, cartBoxes } = useCart()
     const router = useRouter();
     const [menuOpen, setMenuOpen] = useState(false);
     const [loggedIn, setLoggedIn] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
-    const cartCount = cartItems.length;
+    const cartCount = cartBoxes.length;
 
     async function signOut() {
         const { error } = await supabase.auth.signOut()

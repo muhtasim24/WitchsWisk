@@ -4,6 +4,7 @@ import Image from "next/image";
 import { X, ChevronDown } from "lucide-react";
 import type { Box, Product } from "@/lib/types";
 import { BOX_PRICE } from "@/lib/types";
+import { useCart } from "@/app/context/cartContext";
 
 type Props = {
     box: Box;
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export default function BoxSlot({ box, boxNumber, products }: Props) {
+    const {removeBoxFromCart} = useCart();
     const [isExpanded, setIsExpanded] = useState(false);
 
     // count each flavor, keeping the order they were added
@@ -50,6 +52,7 @@ export default function BoxSlot({ box, boxNumber, products }: Props) {
                     <p className="font-bold text-lg text-white">${BOX_PRICE.toFixed(2)}</p>
                     <button
                         // onClick: remove this box from the cart
+                        onClick = {() => removeBoxFromCart(box.id)}
                         aria-label={`Remove Box ${boxNumber}`}
                         className="text-white/70 hover:text-white cursor-pointer transition-all hover:scale-110"
                     >

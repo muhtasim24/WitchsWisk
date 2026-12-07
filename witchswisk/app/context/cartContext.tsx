@@ -36,6 +36,7 @@ type CartContextType = {
     clearBox: () => void;
     cartBoxes: Box[];
     addBoxToCart: () => void;
+    removeBoxFromCart: (boxId: string) => void;
 }
 
 
@@ -101,6 +102,13 @@ export function CartProvider( { children } : CartProviderProps) {
         setCartBoxes(currBoxes => [...currBoxes, newBox]);
         console.log("BOXES IN CART", cartBoxes);
         clearBox();
+    }
+
+    function removeBoxFromCart(boxId: string) {
+        console.log("remove box from cart");
+        setCartBoxes(boxes => {
+            return boxes.filter(box => box.id !== boxId);
+        })
     }
 
     async function loadCart() {
@@ -268,7 +276,7 @@ export function CartProvider( { children } : CartProviderProps) {
     }
 
     return (
-        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox, removeFromBox, clearBox, slotsLeft, cartBoxes, addBoxToCart } }>
+        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox, removeFromBox, clearBox, removeBoxFromCart, slotsLeft, cartBoxes, addBoxToCart } }>
             {children}
         </CartContext.Provider>
     )
