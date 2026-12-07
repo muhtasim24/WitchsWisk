@@ -1,7 +1,7 @@
 'use client'
 import { useCart } from "@/app/context/cartContext";
 import { supabase } from "@/lib/supabase/client";
-import type { Product } from "@/lib/types";
+import { Box, BOX_PRICE, type Product } from "@/lib/types";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -12,6 +12,12 @@ type Props = {
 
 const SHIPPING_PRICE = 20; // Flat Shipping Fee $15
 const TAX_RATE = 0.08875; // NY Sales Tax
+
+function getFlavorNames(box: Box, products: Product[]) {
+    return Array.from(new Set(box.items.map(item => item.product_id)))
+        .map(productId => products.find(p => p.id === productId)?.name ?? "Unavailable")
+        .join(" · ");
+};
 
 export default function CartCheckout( {products} : Props) {
 
@@ -44,12 +50,11 @@ export default function CartCheckout( {products} : Props) {
     //     return sum + item.quantity * product.price;
     // }, 0);
 
-    const subTotal: number = cartBoxes.length * 50
+    const subTotal: number = cartBoxes.length * BOX_PRICE
 
     const shippingPrice = cartBoxes.length > 0 ? SHIPPING_PRICE : 0;
     // const salesTax = subTotal * TAX_RATE;
     const totalPrice = subTotal + shippingPrice;
-    
 
     // async function handleCheckout() {
 
@@ -92,19 +97,15 @@ export default function CartCheckout( {products} : Props) {
             <h2 className="text-xl font-bold text-white mb-4 font-dancing uppercase">Order Summary</h2>
             
             <div className="flex flex-col gap-3 max-h-64 overflow-y-auto pr-2">
-                {cartItems.map(item => {
-                    const product = products.find(product => product.id === item.product_id);
-
-                    if (!product) return null;
-                
-                    return (
-                        <div key = {item.product_id} className="flex justify-between items-center gap-2 text-sm text-white border-b border-white/20 pb-2">
-                            <span className="truncate flex-1"> {product.name} </span>
-                            <span className="shrink-0"> {item.quantity}x </span>
-                            <span className="font-semibold shrink-0"> ${item.quantity * product.price}.00</span>
+                {cartBoxes.map((box, index) => (
+                    <div key={box.id} className="text-sm text-white border-b border-white/20 pb-2">
+                        <div className="flex justify-between items-center gap-2">
+                            <span className="font-semibold">Box {index + 1}</span>
+                            <span className="font-semibold shrink-0">${BOX_PRICE.toFixed(2)}</span>
                         </div>
-                    );
-                })}
+                        <p className="text-white/60 text-xs truncate">{getFlavorNames(box, products)}</p>
+                    </div>
+                ))}
             </div>
             
             <div className="mt-4 pt-4 border-t border-white/30 flex flex-col gap-1 text-sm text-white/90">
@@ -128,9 +129,9 @@ export default function CartCheckout( {products} : Props) {
             <div className="mt-3 pt-3 border-t border-white">
                 <h1 className="text-xl font-semibold text-white mb-3">Total Price: ${totalPrice.toFixed(2)}</h1>
                 <form action="/api/checkout_session" method="POST">
-                    <button type="submit" role="link" disabled={cartItems.length===0}
+                    <button type="submit" role="link" disabled={cartBoxes.length===0}
                     className={`w-full px-6 py-2 rounded-lg font-semibold transition-all active:scale-95 
-                        ${cartItems.length === 0
+                        ${cartBoxes.length === 0
                         ? "bg-gray-400 text-white cursor-not-allowed"
                         : "bg-white text-brand hover:bg-gray-100"}
                         `}

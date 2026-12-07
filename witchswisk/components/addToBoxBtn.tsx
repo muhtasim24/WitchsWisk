@@ -14,7 +14,7 @@ export default function AddToBoxBtn({ product }: Props) {
     const router = useRouter();
 
     // derived from the box every render, never stored
-    const itemsOfProduct = boxItems.filter(item => item.product_id === product.id);
+    const itemsOfProduct = boxItems.filter(item => item.product_id === product.id); // id from product match to # of that item in box already
     const count = itemsOfProduct.length;
     const isFull = slotsLeft === 0;
 
