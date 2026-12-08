@@ -30,6 +30,7 @@ type CartContextType = {
     isLoading: boolean;
     boxItems: BoxItem[]
     slotsLeft: number
+    loadBoxes: () => Promise<void>
     addToBox: (productId: number) => void
     removeFromBox: (boxItemId: string) => void
     // countInBox: (productId: number) => number
@@ -59,10 +60,38 @@ export function CartProvider( { children } : CartProviderProps) {
     const initialLoad = useRef<Promise<void> | null>(null); // used to prevent race conditions, and let cart finish loading before making any changes.
 
     useEffect(() => {
-        initialLoad.current = loadCart();
+        initialLoad.current = loadBoxes();
     }, []);
 
     const slotsLeft = BOX_SIZE - boxItems.length;
+
+    
+    async function loadBoxes() {
+        try {
+            const res = await fetch("/api/boxes", { cache: "no-store" });
+            
+            if (!res.ok) {
+                throw new Error("Failed to fetch cart");
+            };
+
+            const data: Box[] = await res.json();
+            console.log("DATA FROM LOAD BOX", data);
+            const completeBoxes = data.filter(box => box.status === "complete");
+            const inProgressBox = data.find(box => box.status === "in-progress");
+            console.log(inProgressBox?.items);
+            // need to go through each box in this data
+            // setCartBoxes to the ones that are marked complete
+            setCartBoxes(completeBoxes);
+            if (inProgressBox?.items.length == 0) {
+                setBoxItems([])
+            } else {
+                setBoxItems(inProgressBox?.items || []);
+            }
+            // setBoxItems();
+        } catch(error) {
+            console.log("LOAD BOX FAILED", error);
+        }
+    }
 
     // add the box 
     function addToBox(productId: number) {
@@ -98,7 +127,7 @@ export function CartProvider( { children } : CartProviderProps) {
             status: "complete",
             items: boxItems,
         };
-
+        console.log("NEW BOX ID", newBox.id);
         setCartBoxes(currBoxes => [...currBoxes, newBox]);
         console.log("BOXES IN CART", cartBoxes);
         clearBox();
@@ -276,7 +305,7 @@ export function CartProvider( { children } : CartProviderProps) {
     }
 
     return (
-        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox, removeFromBox, clearBox, removeBoxFromCart, slotsLeft, cartBoxes, addBoxToCart } }>
+        <CartContext.Provider value = { { cartItems, addToCart, increaseCartQuantity, decreaseCartQuantity, removeFromCart, loadCart, isLoading, boxItems, addToBox, removeFromBox, clearBox, removeBoxFromCart, slotsLeft, cartBoxes, addBoxToCart, loadBoxes } }>
             {children}
         </CartContext.Provider>
     )
