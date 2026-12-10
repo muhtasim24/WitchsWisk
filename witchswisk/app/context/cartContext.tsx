@@ -71,30 +71,24 @@ export function CartProvider( { children } : CartProviderProps) {
             const res = await fetch("/api/boxes", { cache: "no-store" });
             
             if (!res.ok) {
-                throw new Error("Failed to fetch cart");
+                throw new Error("Failed to fetch box");
             };
 
             const data: Box[] = await res.json();
             console.log("DATA FROM LOAD BOX", data);
             const completeBoxes = data.filter(box => box.status === "complete");
             const inProgressBox = data.find(box => box.status === "in-progress");
-            console.log(inProgressBox?.items);
             // need to go through each box in this data
             // setCartBoxes to the ones that are marked complete
             setCartBoxes(completeBoxes);
-            if (inProgressBox?.items.length == 0) {
-                setBoxItems([])
-            } else {
-                setBoxItems(inProgressBox?.items || []);
-            }
-            // setBoxItems();
+            setBoxItems(inProgressBox?.items || []);
         } catch(error) {
             console.log("LOAD BOX FAILED", error);
         }
     }
 
     // add the box 
-    function addToBox(productId: number) {
+    async function addToBox(productId: number) {
         console.log("ADDING TO BOX product id:", productId);
         setBoxItems(currItems => {
             //const findItem = currItems.find(item => item.product_id === id);
@@ -104,7 +98,53 @@ export function CartProvider( { children } : CartProviderProps) {
 
             return [...currItems, {id: crypto.randomUUID(), product_id: productId}]
         })
+        try {
+            const res = await fetch("/api/boxes", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify( {productId})
+            });
+            if (!res.ok) {
+                throw new Error("Failed to fetch box");
+            }
+
+        } catch (error) {
+
+        }
     };
+
+    //     // we get the product.id
+    // async function addToCart(id: number) {
+    //     // wait for intial cart landing first
+    //     await initialLoad.current;
+
+    //     setCartItems(currItems => {
+    //         // if we dont find the item, in the arrayList add it
+    //         const findItem = currItems.find(item => item.product_id === id);
+
+    //         if (!findItem) {
+    //             return [...currItems, {product_id: id, quantity: 1}]
+    //         } else {
+    //             return currItems;
+    //         }
+    //     });
+    //     try {
+    //         const res = await fetch("/api/cart", {
+    //             method: "POST",
+    //             headers: {"Content-Type": "application/json"},
+    //             body: JSON.stringify( {id})
+    //         });
+    //         // check the HTTP error, if its anything but 200s status
+    //         if (!res.ok) {
+    //             throw new Error("Failed to add to cart"); // manually throw an error
+    //         }
+    //     }
+    //     catch(error) {
+    //         console.log("ADD TO CART FAILED", error);
+    //         // reload the cart before error
+    //         loadCart();
+    //     }
+    // }
 
     function removeFromBox(boxItemId: string) {
         console.log("removing from box");

@@ -33,3 +33,7 @@ export async function GET() {
         return errorResponse(error);
     }
 }
+
+export async function POST() {
+    
+}

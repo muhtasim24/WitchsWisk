@@ -25,3 +25,10 @@ export async function getBoxes() {
     console.log(data);
     return data;
 }
+
+export async function addBoxItems() {
+    const supabase = await createServerSupabase();
+    const { data: { user }} = await supabase.auth.getUser();
+
+    if (!user) return [];
+}
