@@ -56,6 +56,7 @@ export function CartProvider( { children } : CartProviderProps) {
     const[cartBoxes, setCartBoxes] = useState<Box[]>([]);
     const[isLoading, setIsLoading] = useState(false);
     const lockButton = useRef(false);
+    const [currentBoxId, setCurrentBoxId] = useState("");
 
     const initialLoad = useRef<Promise<void> | null>(null); // used to prevent race conditions, and let cart finish loading before making any changes.
 
@@ -78,10 +79,10 @@ export function CartProvider( { children } : CartProviderProps) {
             console.log("DATA FROM LOAD BOX", data);
             const completeBoxes = data.filter(box => box.status === "complete");
             const inProgressBox = data.find(box => box.status === "in-progress");
-            // need to go through each box in this data
-            // setCartBoxes to the ones that are marked complete
+
             setCartBoxes(completeBoxes);
             setBoxItems(inProgressBox?.items || []);
+            setCurrentBoxId(inProgressBox?.id || "");
         } catch(error) {
             console.log("LOAD BOX FAILED", error);
         }
@@ -89,62 +90,40 @@ export function CartProvider( { children } : CartProviderProps) {
 
     // add the box 
     async function addToBox(productId: number) {
+        if (boxItems.length >= BOX_SIZE) return;
         console.log("ADDING TO BOX product id:", productId);
+        const newBoxItem: BoxItem = {
+            id: crypto.randomUUID(),
+            product_id: productId,
+        };
+        console.log("BOX ID", newBoxItem.id);
+
         setBoxItems(currItems => {
             //const findItem = currItems.find(item => item.product_id === id);
-            
-            // if we cant find the item in the box, we return a copy and add the new
             if (currItems.length >= BOX_SIZE) return currItems;
 
-            return [...currItems, {id: crypto.randomUUID(), product_id: productId}]
-        })
+            return [...currItems, newBoxItem]
+        });
+
         try {
             const res = await fetch("/api/boxes", {
                 method: "POST",
                 headers: {"Content-Type": "application/json"},
-                body: JSON.stringify( {productId})
+                body: JSON.stringify( {newBoxItem})
             });
             if (!res.ok) {
                 throw new Error("Failed to fetch box");
             }
+            const data: { boxId: string }= await res.json();
+            console.log("ADD DATA RES", data);
+            setCurrentBoxId(data.boxId);
+
 
         } catch (error) {
-
+            console.log("FAILED TO ADD TO BOX");
+            loadBoxes();
         }
     };
-
-    //     // we get the product.id
-    // async function addToCart(id: number) {
-    //     // wait for intial cart landing first
-    //     await initialLoad.current;
-
-    //     setCartItems(currItems => {
-    //         // if we dont find the item, in the arrayList add it
-    //         const findItem = currItems.find(item => item.product_id === id);
-
-    //         if (!findItem) {
-    //             return [...currItems, {product_id: id, quantity: 1}]
-    //         } else {
-    //             return currItems;
-    //         }
-    //     });
-    //     try {
-    //         const res = await fetch("/api/cart", {
-    //             method: "POST",
-    //             headers: {"Content-Type": "application/json"},
-    //             body: JSON.stringify( {id})
-    //         });
-    //         // check the HTTP error, if its anything but 200s status
-    //         if (!res.ok) {
-    //             throw new Error("Failed to add to cart"); // manually throw an error
-    //         }
-    //     }
-    //     catch(error) {
-    //         console.log("ADD TO CART FAILED", error);
-    //         // reload the cart before error
-    //         loadCart();
-    //     }
-    // }
 
     function removeFromBox(boxItemId: string) {
         console.log("removing from box");
@@ -157,18 +136,19 @@ export function CartProvider( { children } : CartProviderProps) {
         setBoxItems([]);
     }
     
-    function addBoxToCart() {
+    async function addBoxToCart() {
         // only full boxes can go in the cart
         if (slotsLeft > 0) return;
         console.log("ADDING BIX TOI CART");
-        // turn the builder's items into a box (in-memory id for now — server makes it later)
-        const newBox: Box = {
-            id: crypto.randomUUID(),
+        // take the currentBoxId, use it to turn into Box type
+        const updateBox: Box = {
+            id: currentBoxId,
             status: "complete",
             items: boxItems,
         };
-        console.log("NEW BOX ID", newBox.id);
-        setCartBoxes(currBoxes => [...currBoxes, newBox]);
+        // change status to complete, then add it to cartBoxes
+        console.log("NEW BOX ID", updateBox.id);
+        setCartBoxes(currBoxes => [...currBoxes, updateBox]);
         console.log("BOXES IN CART", cartBoxes);
         clearBox();
     }

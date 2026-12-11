@@ -1,4 +1,4 @@
-import { getBoxes } from "@/lib/boxes";
+import { addBoxItems, getBoxes } from "@/lib/boxes";
 import { addToCart, decreaseQuantity, deleteFromCart, getCart, increaseQuantity } from "@/lib/cart";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -34,6 +34,14 @@ export async function GET() {
     }
 }
 
-export async function POST() {
-    
+export async function POST(request: NextRequest) {
+    const {newBoxItem} = await request.json();
+    console.log("RES", newBoxItem.id);
+
+    const addBox = await addBoxItems(newBoxItem.id, newBoxItem.product_id);
+    return NextResponse.json(addBox);
+}
+
+export async function PATCH(request: NextRequest) {
+    return NextResponse.json("s");
 }
