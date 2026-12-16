@@ -8,7 +8,7 @@ import Link from "next/link";
 
 
 export default function UserForm() {
-    const {loadCart} = useCart() 
+    const {loadBoxes} = useCart() 
     const router = useRouter();
     const [loginMode, setLoginMode] = useState("signup");
     const [firstName, setFirstName] = useState("");
@@ -31,8 +31,6 @@ export default function UserForm() {
             const res = await supabase.auth.getUser();
             const user = res.data.user;
             if (user) {
-                console.log(user);
-                console.log(user.id);
                 return user.id
             }
             
@@ -136,7 +134,7 @@ export default function UserForm() {
         setUserPassword("");
 
         router.replace("/")
-        loadCart();
+        loadBoxes();
         return data;
     }
 

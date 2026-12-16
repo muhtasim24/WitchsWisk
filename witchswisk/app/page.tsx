@@ -7,11 +7,13 @@ import { Mail, User, Phone } from "lucide-react";
 import CustomForm from "@/components/customForm";
 import Link from "next/link";
 import BoxBuilder from "@/components/boxBuilder";
+import { getBoxes } from "@/lib/boxes";
 
 export const dynamic = 'force-dynamic';
 
 
 export default async function Home() {
+  const boxes = await getBoxes();
   const products = await getProducts();
   const firstThree = products.slice(0,3);
 
@@ -57,20 +59,20 @@ export default async function Home() {
             </a>
           </div>
         </div>
-  </div>
+      </div>
 
       {/* FEATURED SECTION*/}
-      <div className="flex mt-10 mb-4 flex-col items-center w-full">
+      <div className="flex mt-10 mb-2 flex-col items-center w-full">
         <h1 className="text-lg font-semibold bg-white text-brand px-6 py-2 rounded-full mb-4">
           PERSONAL FAVORITES
         </h1>
         <ProductGrid products={firstThree} />
-        <Link href={"/cookies"} className="mt-6 text-lg px-6 py-2 rounded-lg font-semibold transition-all active:scale-95 bg-white text-brand hover:opacity-90 hover:scale-105">SHOP ALL COOKIES</Link>
+        <Link href={"/cookies"} className="mt-8 text-lg px-6 py-2 rounded-lg font-semibold transition-all active:scale-95 bg-white text-brand hover:opacity-90 hover:scale-105">SHOP ALL COOKIES</Link>
       </div>
 
 
       {/* ABOUT ME SECTION*/}
-      <div className="flex justify-center w-full mt-4">
+      <div className="flex justify-center w-full mt-6">
         <div className="bg-brand w-full max-w-6xl rounded-xl p-4 flex flex-col sm:flex-row gap-6 sm:gap-10 items-center">
 
           {/* Left Side */}
@@ -90,7 +92,7 @@ export default async function Home() {
             <div className="flex-1 text-center sm:text-left">
 
                 {/* Header */}
-                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-6 pb-4 border-b border-white/20">
+                <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mb-4 pb-4 border-b border-white/20">
 
                     <h1 className="text-2xl font-bold font-dancing uppercase tracking-wide">
                         About Me
@@ -111,12 +113,8 @@ export default async function Home() {
           </div>
       </div>
 
-    <div className="flex justify-center w-full mt-10 mb-10">
-      <div className="bg-brand w-full rounded-xl max-w-2xl">
-          <CustomForm />
-      </div>
-    </div>
-
+   
+    <CustomForm />
 
     <BoxBuilder products={products}/>
 

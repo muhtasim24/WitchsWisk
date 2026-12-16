@@ -1,5 +1,4 @@
-import { addBoxItems, getBoxes } from "@/lib/boxes";
-import { addToCart, decreaseQuantity, deleteFromCart, getCart, increaseQuantity } from "@/lib/cart";
+import { addBoxItems, getBoxes, addToCart, deleteItem, deleteBox } from "@/lib/boxes";
 import { NextRequest, NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -11,18 +10,17 @@ function errorResponse(error: unknown) {
     if (message === "Unauthorized") {
         return NextResponse.json({ error: message }, { status: 401 });
     }
-    if (message === "Out of stock") {
+    if (message === "No box found") {
+        return NextResponse.json({ error: message }, { status: 404 });
+    }
+    if (message === "Box is full") {
         return NextResponse.json({ error: message }, { status: 409 });
     }
-    console.error("Cart API error:", error);
-    return NextResponse.json({ error: "Cart update failed" }, { status: 500 });
-}
-
-async function parseId(request: NextRequest) {
-    const body = await request.json().catch(() => null);
-    const id = Number(body?.id);
-    if (!Number.isInteger(id)) return null;
-    return { id, body} ;
+    if (message === "Box not full") {
+        return NextResponse.json({ error: message }, { status: 400 });
+    }
+    console.error("Box API error:", error);
+    return NextResponse.json({ error: "Box update failed" }, { status: 500 });
 }
 
 export async function GET() {
@@ -31,17 +29,57 @@ export async function GET() {
         return NextResponse.json(boxes);
     } catch (error) {
         return errorResponse(error);
+    };
+}
+
+// Adding Items to BoxItems, if new Box, create new box as well
+export async function POST(request: NextRequest) {
+    try {
+        const { newBoxItem } = await request.json();
+
+        // validate request type
+        if (typeof newBoxItem?.id !== "string" || typeof newBoxItem?.product_id !== "number") {
+            return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+        }
+
+        const addBox = await addBoxItems(newBoxItem.id, newBoxItem.product_id);
+        return NextResponse.json(addBox);
+    } catch (error) {
+        return errorResponse(error);
     }
 }
 
-export async function POST(request: NextRequest) {
-    const {newBoxItem} = await request.json();
-    console.log("RES", newBoxItem.id);
-
-    const addBox = await addBoxItems(newBoxItem.id, newBoxItem.product_id);
-    return NextResponse.json(addBox);
+// To Add a Box to the cart, by changing status to complete
+export async function PATCH(request: NextRequest) {
+    try {
+        const completeBox = await addToCart();
+        return NextResponse.json(completeBox);
+    } catch (error) {
+        return errorResponse(error);
+    }
 }
 
-export async function PATCH(request: NextRequest) {
-    return NextResponse.json("s");
+// remove one flavor, or a whole box
+export async function DELETE(request: NextRequest) {
+    try {
+        const { id, action } = await request.json();
+
+        if (typeof id !== "string") {
+            return NextResponse.json({ error: "Invalid request" }, { status: 400 });
+        }
+
+        if (action === "removeItem") {
+            const removeBoxItem = await deleteItem(id);
+            return NextResponse.json(removeBoxItem);
+        }
+        if (action === "removeBox") {
+            const removeBox = await deleteBox(id);
+            return NextResponse.json(removeBox);
+        }
+
+        // anything else is a mistake, don't delete anything
+        return NextResponse.json({ error: "Invalid action" }, { status: 400 });
+    } catch (error) {
+        return errorResponse(error);
+    }
 }

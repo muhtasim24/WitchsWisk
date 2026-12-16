@@ -7,7 +7,7 @@ import { getBoxes } from "@/lib/boxes";
 export const dynamic = 'force-dynamic';
 
 export default async function Cart() {
-    const cart = await getCart();
+    const cart = await getBoxes();
     console.log(cart);
     const products = await getProducts();
 

@@ -31,13 +31,12 @@ type CartContextType = {
     boxItems: BoxItem[]
     slotsLeft: number
     loadBoxes: () => Promise<void>
-    addToBox: (productId: number) => void
-    removeFromBox: (boxItemId: string) => void
-    // countInBox: (productId: number) => number
-    clearBox: () => void;
+    addToBox: (productId: number) => Promise<void>
+    removeFromBox: (boxItemId: string) => Promise<void>
+    clearBox: () => Promise<void>;
     cartBoxes: Box[];
-    addBoxToCart: () => void;
-    removeBoxFromCart: (boxId: string) => void;
+    addBoxToCart: () => Promise<void>;
+    removeBoxFromCart: (boxId: string) => Promise<void>;
 }
 
 
@@ -56,6 +55,7 @@ export function CartProvider( { children } : CartProviderProps) {
     const[cartBoxes, setCartBoxes] = useState<Box[]>([]);
     const[isLoading, setIsLoading] = useState(false);
     const lockButton = useRef(false);
+    const boxLock = useRef(false);
     const [currentBoxId, setCurrentBoxId] = useState("");
 
     const initialLoad = useRef<Promise<void> | null>(null); // used to prevent race conditions, and let cart finish loading before making any changes.
@@ -90,13 +90,21 @@ export function CartProvider( { children } : CartProviderProps) {
 
     // add the box 
     async function addToBox(productId: number) {
+        await initialLoad.current;
+
         if (boxItems.length >= BOX_SIZE) return;
-        console.log("ADDING TO BOX product id:", productId);
+
+            // first add creates the box on the server, so only let one through
+        const isFirstAdd = !currentBoxId;
+        if (isFirstAdd) {
+            if (boxLock.current) return;
+            boxLock.current = true;
+        }
+
         const newBoxItem: BoxItem = {
             id: crypto.randomUUID(),
             product_id: productId,
         };
-        console.log("BOX ID", newBoxItem.id);
 
         setBoxItems(currItems => {
             //const findItem = currItems.find(item => item.product_id === id);
@@ -112,34 +120,76 @@ export function CartProvider( { children } : CartProviderProps) {
                 body: JSON.stringify( {newBoxItem})
             });
             if (!res.ok) {
-                throw new Error("Failed to fetch box");
+                throw new Error("Failed to add to box");
             }
             const data: { boxId: string }= await res.json();
-            console.log("ADD DATA RES", data);
             setCurrentBoxId(data.boxId);
 
 
         } catch (error) {
             console.log("FAILED TO ADD TO BOX");
             loadBoxes();
+        } finally {
+            if (isFirstAdd) boxLock.current = false;
         }
     };
 
-    function removeFromBox(boxItemId: string) {
-        console.log("removing from box");
+    async function removeFromBox(boxItemId: string) {
+        console.log("removing from box", boxItemId);
         setBoxItems(currItems => {
             return currItems.filter(item => item.id !== boxItemId);
-        })
+        });
+        try {
+            const res = await fetch("/api/boxes", {
+                method: "DELETE",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify( {id: boxItemId, action: "removeItem"} )
+            })
+            if (!res.ok) {
+                throw new Error("Failed to delete from box");
+            }
+        } catch (error) {
+            console.log(error);
+            loadBoxes();
+        }
     };
 
-    function clearBox() {
+    async function clearBox() {
+        await initialLoad.current;
+        if (boxLock.current) return;
+        boxLock.current = true;
+        const boxId = currentBoxId;
+        
         setBoxItems([]);
+        setCurrentBoxId("");
+
+        if (!boxId) return;
+        try {
+            const res = await fetch("/api/boxes", {
+                method: "DELETE",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify( {id: boxId, action: "removeBox"} )
+            })
+            if (!res.ok) {
+                throw new Error("Failed to clear box");
+            }
+        } catch (error) {
+            console.log(error);
+            loadBoxes();
+        } finally {
+            boxLock.current = false;
+        }
     }
     
     async function addBoxToCart() {
+        await initialLoad.current;
+
         // only full boxes can go in the cart
-        if (slotsLeft > 0) return;
-        console.log("ADDING BIX TOI CART");
+        if (slotsLeft > 0 || !currentBoxId) return;
+
+        if (boxLock.current) return;
+        boxLock.current = true;
+
         // take the currentBoxId, use it to turn into Box type
         const updateBox: Box = {
             id: currentBoxId,
@@ -147,17 +197,44 @@ export function CartProvider( { children } : CartProviderProps) {
             items: boxItems,
         };
         // change status to complete, then add it to cartBoxes
-        console.log("NEW BOX ID", updateBox.id);
         setCartBoxes(currBoxes => [...currBoxes, updateBox]);
-        console.log("BOXES IN CART", cartBoxes);
-        clearBox();
+        setBoxItems([]);
+        setCurrentBoxId("");
+
+        try {
+            const res = await fetch("/api/boxes", {
+                method: "PATCH",
+                headers: {"Content-Type": "application/json"}
+            });
+            if (!res.ok) {
+                throw new Error("Failed to complete box");
+            }
+        } catch (error) {
+            console.log(error);
+            loadBoxes();
+        } finally {
+            boxLock.current = false;
+        }
     }
 
-    function removeBoxFromCart(boxId: string) {
+    async function removeBoxFromCart(boxId: string) {
         console.log("remove box from cart");
         setCartBoxes(boxes => {
             return boxes.filter(box => box.id !== boxId);
-        })
+        });
+        try {
+            const res = await fetch("/api/boxes", {
+                method: "DELETE",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify( {id: boxId, action: "removeBox"} )
+            })
+            if (!res.ok) {
+                throw new Error("Failed to delete box");
+            }
+        } catch (error) {
+            console.log(error);
+            loadBoxes();
+        };
     }
 
     async function loadCart() {

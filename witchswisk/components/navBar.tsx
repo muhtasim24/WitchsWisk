@@ -10,7 +10,7 @@ import { ShoppingCart, UserCircle, X } from "lucide-react";
 
 export default function NavBar() {
 
-    const { cartItems, loadCart, cartBoxes } = useCart()
+    const { cartItems, loadBoxes, cartBoxes } = useCart()
     const router = useRouter();
     const [menuOpen, setMenuOpen] = useState(false);
     const [loggedIn, setLoggedIn] = useState(false);
@@ -22,7 +22,7 @@ export default function NavBar() {
         const { error } = await supabase.auth.signOut()
         console.log("USER SIGNED OUT");
         router.replace("/signUp");
-        loadCart();
+        loadBoxes();
         console.log(error)
         return error;
     }
