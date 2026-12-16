@@ -13,7 +13,6 @@ export const dynamic = 'force-dynamic';
 
 
 export default async function Home() {
-  const boxes = await getBoxes();
   const products = await getProducts();
   const firstThree = products.slice(0,3);
 

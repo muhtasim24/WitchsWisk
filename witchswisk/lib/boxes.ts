@@ -9,7 +9,7 @@ export async function getBoxes() {
     const supabase = await createServerSupabase();
     const { data: { user } } = await supabase.auth.getUser();
 
-    if (!user) throw new Error("Unauthorized");
+    if (!user) return [];
 
     const { data, error } = await supabase
         .from('boxes')

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { X, ChevronUp } from "lucide-react";
 import { useCart } from "@/app/context/cartContext";
-import { Product, BOX_SIZE, BOX_PRICE } from "@/lib/types";
+import { Product, BOX_SIZE, BOX_PRICE, COOKIES_PER_SLOT } from "@/lib/types";
 
 type Props = {
     products: Product[];
@@ -45,7 +45,9 @@ export default function BoxBuilder({ products }: Props) {
                                 <div className="flex items-end justify-between mb-5">
                                     <div>
                                         <h2 className="text-3xl sm:text-4xl font-bold text-white font-dancing">Build Your Box</h2>
-                                        <p className="text-white/70 text-sm">12 cookies · ${BOX_PRICE.toFixed(2)}</p>
+                                        <p className="text-white/70 text-sm">
+                                            Pick {BOX_SIZE} flavors · {COOKIES_PER_SLOT} of each · 12 cookies · ${BOX_PRICE.toFixed(2)}
+                                        </p>
                                     </div>
                                     <button
                                         onClick={() => clearBox()}
@@ -70,7 +72,8 @@ export default function BoxBuilder({ products }: Props) {
                                                     className="aspect-square rounded-xl border-2 border-dashed border-white/40 flex flex-col items-center justify-center text-white/50"
                                                 >
                                                     <span className="text-4xl leading-none">+</span>
-                                                    <span className="text-xs mt-1">Pick a cookie</span>
+                                                    <span className="text-xs mt-1">Pick a flavor</span>
+                                                    <span className="text-[10px] text-white/40">{COOKIES_PER_SLOT} cookies</span>
                                                 </div>
                                             );
                                         }
@@ -82,6 +85,9 @@ export default function BoxBuilder({ products }: Props) {
                                                 {product && (
                                                     <Image src={product.image} alt={product.name} fill sizes="(min-width: 640px) 20vw, 40vw" className="object-cover" />
                                                 )}
+                                                <span className="absolute top-2 left-2 bg-white text-brand text-xs font-bold rounded-full px-2 py-0.5">
+                                                    ×{COOKIES_PER_SLOT}
+                                                </span>
                                                 <span className="absolute bottom-0 inset-x-0 bg-black/50 text-white text-xs sm:text-sm text-center truncate px-2 py-1">
                                                     {product?.name ?? "Unavailable"}
                                                 </span>

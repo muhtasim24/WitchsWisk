@@ -54,3 +54,4 @@ export type Box = {
 
 export const BOX_SIZE = 4;
 export const BOX_PRICE = 50;
+export const COOKIES_PER_SLOT = 3;

@@ -1,7 +1,6 @@
 'use client';
 import type { Product } from "@/lib/types";
 import Image from "next/image";
-import AddCartBtn from "../cart/addCartBtn";
 import AddToBoxBtn from "../addToBoxBtn";
 
 
