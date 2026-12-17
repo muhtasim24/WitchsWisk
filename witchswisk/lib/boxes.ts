@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { createServerSupabase } from "./supabase/server";
-import { BOX_SIZE, CartItem, CartProduct } from "./types";
+import { BOX_PRICE, BOX_SIZE, CartItem, CartProduct } from "./types";
 import CartSlot from "@/components/cart/cartSlot";
 import { supabaseAdmin } from "./supabase/admin";
 
@@ -143,4 +143,127 @@ export async function deleteBox(boxId: string) {
     
     if (deleteBoxError) throw deleteBoxError;
     return deletedBox;
+}
+
+export async function checkoutCart(
+    userId: string,
+    boxIds: string[],
+    address: string, 
+    name: string, 
+    email: string, 
+    totalPrice: number, 
+    session_id: string
+): Promise<{ success: true; order: any } | { success: false; error: string }> {
+    // so I want to create an entry for orders, so create an insert into 
+    // get everything from cart
+    // need admin cause this is coming from webhook not logged in user
+    const supabase = supabaseAdmin;
+
+    // get all the boxes that are complete from this user and match them with the boxId's coming
+    // from the webkhook
+    const boxes = await supabase.from("boxes")
+        .select('id, items:box_items(product_id, product:products(name))')
+        .eq("user_id", userId).eq("status", "complete").in("id", boxIds)
+        .order("created_at", { ascending: true })
+        .order("created_at", { referencedTable: "items", ascending: true });
+
+    if (boxes.error) {
+        console.log(boxes.error);
+        return { success: false, error: "Failed to load boxes"};
+    }
+
+    if (!boxes.data || boxes.data.length === 0) {
+        console.log(`No boxes found for user ${userId}, session ${session_id}`);
+        return { success: false, error: 'Box is empty' };
+    }
+
+    const orders = await supabase
+        .from('orders')
+        .insert( {user_id: userId, total_price: totalPrice, status: "Paid", address: address, name: name, email: email, stripe_session_id: session_id})
+        .select()
+
+    
+    if (orders.error) {
+        if (orders.error.code === '23505') {
+            // unique constraint violation — another request already inserted this session
+            console.log('Duplicate session, already processed by another request');
+            const { data: existing, error: fetchError } = await supabase
+                .from('orders')
+                .select('*')
+                .eq('stripe_session_id', session_id)
+                .single();
+            if (fetchError || !existing) {
+                console.log(fetchError);
+                return { success: false, error: "Duplicate detected but failed to fetch existing order"}
+            }
+            return { success: true, order: existing };
+        }
+        console.log(orders.error);
+        return { success: false, error: orders.error.message };
+    }
+
+    if (!orders.data || orders.data.length === 0) {
+        return { success: false, error: "Order insert returned no data" }; 
+    }
+32
+    const orderBoxes = boxes.data.map((box, index) => ({
+        order_id: orders.data[0].id,
+        box_number: (index + 1),
+        box_price: BOX_PRICE
+    }));
+
+    const orderBoxReceipt = await supabase
+        .from('order_boxes')
+        .insert(orderBoxes)
+        .select();
+    
+    if (!orderBoxReceipt.data || orderBoxReceipt.error) {
+        console.log(orderBoxReceipt.error);
+        return { success: false, error: 'Failed to create order boxes'};
+    }
+
+    // now go through each orderBox, to create the orderBoxItems
+    const orderBoxItems = [];
+    
+    // go through each box from our complete boxes 
+    for (let i = 0; i < boxes.data.length; i++) {
+        const box = boxes.data[i];
+
+        // find the orderBox that matches up with the box_number
+        const orderBox = orderBoxReceipt.data.find(row => row.box_number === i + 1);
+        if (!orderBox) {
+            return { success: false, error: `Missing order box for box ${i + 1}` };
+        }
+
+        // one row per slot in this box
+        for (const item of box.items) {
+            orderBoxItems.push({
+                order_box_id: orderBox.id,
+                product_id: item.product_id,
+                product_name: item.product.name,
+            });
+        };
+    };
+    const orderBoxItemsReceipt = await supabase
+        .from("order_box_items")
+        .insert(orderBoxItems)
+        .select();
+
+    if (orderBoxItemsReceipt.error) {
+        console.log(orderBoxItemsReceipt.error);
+        return { success: false, error: "Failed to create order box items" };
+    }
+    
+    const deletePaidBoxes = await supabase
+        .from('boxes')
+        .delete()
+        .eq('user_id', userId).eq("status", "complete").in("id", boxIds)
+        .select();
+
+    if (deletePaidBoxes.error) {
+        console.log('Failed to clear cart after order completed:', deletePaidBoxes.error);
+    }
+
+    return { success: true, order: orders.data[0] };
+
 }
