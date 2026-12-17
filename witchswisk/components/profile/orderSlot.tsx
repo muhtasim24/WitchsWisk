@@ -19,7 +19,7 @@ export default function OrderSlot({ order }: OrderSlotProps) {
     return (
         <div className="flex flex-col gap-3 rounded-xl bg-input p-4 hover:brightness-95 transition hover:scale-101">
             <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1">
-                <h2 className="text-lg font-bold">#{order.id}</h2>
+                <h2 className="text-lg font-bold">#{order.id.slice(0, 8)}</h2>
                 <span className="text-sm text-muted-foreground">{formattedDate}</span>
             </div>
 
