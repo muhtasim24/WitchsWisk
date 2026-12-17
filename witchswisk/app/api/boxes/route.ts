@@ -13,6 +13,9 @@ function errorResponse(error: unknown) {
     if (message === "No box found") {
         return NextResponse.json({ error: message }, { status: 404 });
     }
+    if (message === "Out of stock") {
+        return NextResponse.json({ error: message }, { status: 409 });
+    }
     if (message === "Box is full") {
         return NextResponse.json({ error: message }, { status: 409 });
     }

@@ -14,11 +14,9 @@ export async function POST() {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     } 
 
-    // const { data, error } = await supabase.from('cart_items').select('quantity, products(*)').eq('user_id', user.id);
-
     const { data: boxes, error } = await supabase
         .from("boxes")
-        .select("id, items:box_items(product:products(name, image))")
+        .select("id, items:box_items(product:products(name, in_stock))")
         .eq("user_id", user.id)
         .eq("status", "complete")
         .order("created_at", { ascending: true })
@@ -27,6 +25,17 @@ export async function POST() {
     if (error || !boxes || boxes.length === 0) {
         console.log(error);
         return NextResponse.json({ error: "Cart is empty or could not be loaded" }, { status: 400 });
+    }
+    
+    // refuse checkout if any flavor sold out while in the cart
+    const hasOutOfStock = boxes.some(box =>
+        box.items.some(item => !item.product?.in_stock)
+    );
+    if (hasOutOfStock) {
+        return NextResponse.json(
+            { error: "A flavor in your cart just sold out. Please remove that box and try again." },
+            { status: 409 }
+        );
     }
     
     try {

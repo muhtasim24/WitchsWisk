@@ -13,19 +13,61 @@ export async function getBoxes() {
 
     const { data, error } = await supabase
         .from('boxes')
-        .select('id, status, created_at, items:box_items(id, product_id, created_at)')
+        .select('id, status, created_at, items:box_items(id, product_id, created_at, product:products(in_stock))')
         .eq('user_id', user.id)
         .order('created_at', { ascending : true })
         .order('created_at', { referencedTable: 'items', ascending: true});
 
     if (error) throw error;
-    return data;
+
+    const inStockBoxes = [];
+    const outofStockBoxIds: string[] = [];
+    const outofStockItemIds: string[] = [];
+
+    for (const box of data) {
+        const inStockItems = [];
+        let outofStock = false;
+
+        for (const item of box.items) {
+            if (item.product?.in_stock) {
+                inStockItems.push({id: item.id, product_id: item.product_id});
+            } else {
+                outofStock = true;
+                if (box.status === "in-progress") {
+                    outofStockItemIds.push(item.id);
+                }
+            }
+        }
+
+        if (box.status === "complete" && outofStock) {
+            outofStockBoxIds.push(box.id);
+            continue;
+        }
+
+        inStockBoxes.push({ id: box.id, status: box.status, items: inStockItems});
+    }
+
+    if (outofStockBoxIds.length > 0) {
+        const { error: deleteBoxesError } = await supabase.from('boxes').delete().in('id', outofStockBoxIds).eq("user_id", user.id);
+        if (deleteBoxesError) console.log("Failed to remove sold-out boxes:", deleteBoxesError);
+    }
+
+    if (outofStockItemIds.length > 0) {
+        const { error: deleteItemsError } = await supabase.from('box_items').delete().in('id', outofStockItemIds)
+        if (deleteItemsError) console.log("Failed to remove sold-out items:", deleteItemsError);
+    }
+
+    return inStockBoxes;
 }
 
 export async function addBoxItems(itemId: string, productId: number) {
     const supabase = await createServerSupabase();
     const { data: { user }} = await supabase.auth.getUser();
     if (!user) throw new Error("Unauthorized");
+
+    const { data: product, error: productError } = await supabase.from('products').select('in_stock').eq('id', productId).maybeSingle();
+    if (productError) throw productError;
+    if (!product?.in_stock) throw new Error("Out of stock");
 
     // first check if a box exists
     const {  data: inProgressBox, error: error  } = await supabase
@@ -76,7 +118,7 @@ export async function addToCart() {
     // retrieve the in-progress box
     const { data: inProgressBox, error: boxError } = await supabase
         .from("boxes")
-        .select("*, items:box_items(*)")
+        .select("*, items:box_items(*, product:products(in_stock))")
         .eq('status', "in-progress").eq('user_id', user.id)
         .maybeSingle()
 
@@ -86,6 +128,10 @@ export async function addToCart() {
     // check if box is full, so it can be added to cart
     const itemCount : number = inProgressBox.items.length;
     if (itemCount !== BOX_SIZE) throw new Error("Box not full");
+
+    const hasOutOfStock = inProgressBox.items.some(item => !item.product?.in_stock);
+    if (hasOutOfStock) throw new Error("Out of stock"); // if one of the items become out of stock while in boxBuilder and user tries to add to cart
+    
     const boxId = inProgressBox.id;
 
     // in-progress box exists, so update the status to complete
@@ -205,7 +251,7 @@ export async function checkoutCart(
     if (!orders.data || orders.data.length === 0) {
         return { success: false, error: "Order insert returned no data" }; 
     }
-32
+
     const orderBoxes = boxes.data.map((box, index) => ({
         order_id: orders.data[0].id,
         box_number: (index + 1),
