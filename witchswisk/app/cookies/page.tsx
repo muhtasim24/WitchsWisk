@@ -1,5 +1,4 @@
 import BoxBuilder from "@/components/boxBuilder";
-import Card from "@/components/product/card";
 import Search from "@/components/product/search";
 import { getProducts } from "@/lib/getProducts"
 

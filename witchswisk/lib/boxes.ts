@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 import { createServerSupabase } from "./supabase/server";
 import { BOX_PRICE, BOX_SIZE, CartItem, CartProduct } from "./types";
-import CartSlot from "@/components/cart/cartSlot";
 import { supabaseAdmin } from "./supabase/admin";
 
 

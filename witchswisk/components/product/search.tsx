@@ -1,9 +1,7 @@
 'use client';
 
 import { useState } from "react";
-import type { Product, ProductWithImages } from "@/lib/types";
-import Card from "./card";
-import CardModal from "./cardModal";
+import type { Product } from "@/lib/types";
 import ProductGrid from "./productGrid";
 import { SearchIcon } from "lucide-react";
 

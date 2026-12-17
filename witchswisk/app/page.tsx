@@ -1,4 +1,3 @@
-import Card from "@/components/product/card";
 import ProductGrid from "@/components/product/productGrid";
 import { getProducts } from "@/lib/getProducts";
 import Image from "next/image";
@@ -7,7 +6,6 @@ import { Mail, User, Phone } from "lucide-react";
 import CustomForm from "@/components/customForm";
 import Link from "next/link";
 import BoxBuilder from "@/components/boxBuilder";
-import { getBoxes } from "@/lib/boxes";
 
 export const dynamic = 'force-dynamic';
 

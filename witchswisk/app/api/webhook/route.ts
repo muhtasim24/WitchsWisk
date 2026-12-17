@@ -69,12 +69,12 @@ export async function POST(request: NextRequest) {
                 }
                 console.log(`Order ${checkout.order.id} created for session ${session_id}`);
                 
-                // // SEND CONFIRMATION EMAIL
-                // try {
-                //     await sendOrderConfirmation(checkout.order);
-                // } catch (err) {
-                //     console.log(`Failed to send confirmation email for order ${checkout.order.id}:`, err);
-                // }
+                // SEND CONFIRMATION EMAIL
+                try {
+                    await sendOrderConfirmation(checkout.order);
+                } catch (err) {
+                    console.log(`Failed to send confirmation email for order ${checkout.order.id}:`, err);
+                }
 
                 return NextResponse.json({ message: 'Order created' }, { status: 200 });
             }

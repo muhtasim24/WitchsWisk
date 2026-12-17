@@ -10,7 +10,7 @@ import { ShoppingCart, UserCircle, X } from "lucide-react";
 
 export default function NavBar() {
 
-    const { cartItems, loadBoxes, cartBoxes } = useCart()
+    const { loadBoxes, cartBoxes } = useCart()
     const router = useRouter();
     const [menuOpen, setMenuOpen] = useState(false);
     const [loggedIn, setLoggedIn] = useState(false);
