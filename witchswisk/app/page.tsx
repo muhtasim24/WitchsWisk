@@ -76,7 +76,7 @@ export default async function Home() {
           <div className="shrink-0">
             <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-full bg-white/20 overflow-hidden">
               <Image
-                src="/mia.webp"
+                src="/mia1.webp"
                 alt="mia picture"
                 width={160}
                 height={160}

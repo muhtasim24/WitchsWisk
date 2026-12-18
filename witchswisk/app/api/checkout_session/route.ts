@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 
 import { stripe } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase/server";
-import { BOX_PRICE, COOKIES_PER_SLOT } from "@/lib/types";
+import { BOX_PRICE, COOKIES_PER_SLOT, SHIPPING_PRICE } from "@/lib/types";
 
 const BOX_IMAGE_URL = "https://blktgeoqzqapvwvbeuoj.supabase.co/storage/v1/object/public/products/witch-whisk-box-transparent.png";
 
@@ -88,7 +88,7 @@ export async function POST() {
                 {
                     shipping_rate_data: {
                         type: "fixed_amount",
-                        fixed_amount: { amount: 2000, currency: "usd"},
+                        fixed_amount: { amount: SHIPPING_PRICE * 100, currency: "usd"},
                         display_name: "Standard Shipping",
                     }
                 }
@@ -104,7 +104,7 @@ export async function POST() {
             console.log("Stripe session created but no URL returned");
             return NextResponse.json( {error: "Failed to create checkout session"}, { status: 500});
         }
-        return NextResponse.redirect(session.url, 303);
+        return NextResponse.json( { url: session.url })
     } catch (err) {
         console.log(err);
         const errorMessage = err instanceof Error ? err.message : 'Unknown error';
