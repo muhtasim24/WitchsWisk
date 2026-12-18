@@ -1,8 +1,8 @@
 'use client';
 import type { Product } from "@/lib/types";
 import Image from "next/image";
-import AddCartBtn from "../cart/addCartBtn";
 import { X } from "lucide-react";
+import AddToBoxBtn from "../addToBoxBtn";
 
 
 type Props = {
@@ -35,7 +35,6 @@ export default function CardModal({ product, onClose }: Props) {
 
                     <div className="flex flex-col gap-2 sm:gap-3 w-full sm:w-2/3 items-center sm:items-start">
                         <h1 className="text-lg sm:text-3xl font-bold font-dancing text-center sm:text-left">{product.name}</h1>
-                        <h2 className="text-base sm:text-xl font-semibold text-white/90 text-center sm:text-left">${product.price}.00</h2>
 
                         <div className="mt-1 sm:mt-2 w-full">
                             <h3 className="text-xs font-semibold uppercase tracking-wide text-white/60">Description</h3>
@@ -47,7 +46,7 @@ export default function CardModal({ product, onClose }: Props) {
                             <p className="text-xs">{product.ingredients}</p>
                         </div>
 
-                        <AddCartBtn product={product} />
+                        <AddToBoxBtn product={product}/>
                     </div>
                 </div>
 

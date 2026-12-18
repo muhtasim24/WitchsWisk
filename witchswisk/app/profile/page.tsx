@@ -49,9 +49,9 @@ export default async function Profile() {
                             <Link href={"/cookies"} className="text-lg px-2 py-2 rounded-lg font-semibold transition-all active:scale-95 bg-white text-brand">SHOP COOKIES</Link>
                         </div>
                         ): (
-                        orders.map(orderItem => (
-                            <Link key={orderItem.id} href={`/profile/orders/${orderItem.id}`}>
-                                <OrderSlot order={orderItem} />
+                        orders.map(order => (
+                            <Link key={order.id} href={`/profile/orders/${order.id}`}>
+                                <OrderSlot order={order} />
                             </Link>
                             ))
                         )

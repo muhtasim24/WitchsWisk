@@ -3,6 +3,9 @@ import { headers } from "next/headers";
 
 import { stripe } from "@/lib/stripe";
 import { createServerSupabase } from "@/lib/supabase/server";
+import { BOX_PRICE, COOKIES_PER_SLOT, SHIPPING_PRICE } from "@/lib/types";
+
+const BOX_IMAGE_URL = "https://blktgeoqzqapvwvbeuoj.supabase.co/storage/v1/object/public/products/witch-whisk-box-transparent.png";
 
 export async function POST() {
     const supabase = await createServerSupabase();
@@ -11,11 +14,28 @@ export async function POST() {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     } 
 
-    const { data, error } = await supabase.from('cart_items').select('quantity, products(*)').eq('user_id', user.id);
+    const { data: boxes, error } = await supabase
+        .from("boxes")
+        .select("id, items:box_items(product:products(name, in_stock))")
+        .eq("user_id", user.id)
+        .eq("status", "complete")
+        .order("created_at", { ascending: true })
+        .order("created_at", { referencedTable: "items", ascending: true });
 
-    if (error || !data || data.length === 0) {
+    if (error || !boxes || boxes.length === 0) {
         console.log(error);
         return NextResponse.json({ error: "Cart is empty or could not be loaded" }, { status: 400 });
+    }
+    
+    // refuse checkout if any flavor sold out while in the cart
+    const hasOutOfStock = boxes.some(box =>
+        box.items.some(item => !item.product?.in_stock)
+    );
+    if (hasOutOfStock) {
+        return NextResponse.json(
+            { error: "A flavor in your cart just sold out. Please remove that box and try again." },
+            { status: 409 }
+        );
     }
     
     try {
@@ -25,22 +45,36 @@ export async function POST() {
 
         // Create Checkout Session
         const session = await stripe.checkout.sessions.create( {
-            line_items: data.map(cartItem => ({
-                price_data: {
-                    currency: "usd",
-                    product_data: {
-                        name: cartItem.products.name,
-                        description: cartItem.products.description,
-                        images: [cartItem.products.image] 
+            line_items: boxes.map((box, index) => {
+                // count slots per flavor, keeping the order they were picked
+                const flavorCounts = new Map<string, number>();
+                for (const item of box.items) {
+                    const name = (item.product?.name ?? "Cookie").replace(/\s*cookie$/i, "");
+                    flavorCounts.set(name, (flavorCounts.get(name) ?? 0) + 1);
+                }
+
+                // "Cookies 'n' Cream ×9 · Nutella ×3"
+                const flavors = Array.from(flavorCounts, ([name, slots]) => `${name} ×${slots * COOKIES_PER_SLOT}`)
+                    .join(" · ");
+
+                return {
+                    price_data: {
+                        currency: "usd",
+                        product_data: {
+                            name: `Box ${index + 1}: 12 Cookie Box`,
+                            description: flavors,
+                            images: BOX_IMAGE_URL ? [BOX_IMAGE_URL] : [],
+                        },
+                        unit_amount: BOX_PRICE * 100, // cents
                     },
-                    unit_amount: Math.round(cartItem.products.price * 100) //cents
-                },
-                quantity: cartItem.quantity
-            })
-            ),
+                    quantity: 1,
+                };
+            }),
+
             mode: 'payment',
             metadata: {
-                user_id: user.id
+                user_id: user.id,
+                box_ids: boxes.map(box => box.id).join(","),
             },
             shipping_address_collection: {
                 allowed_countries: ["US"],
@@ -54,7 +88,7 @@ export async function POST() {
                 {
                     shipping_rate_data: {
                         type: "fixed_amount",
-                        fixed_amount: { amount: 2000, currency: "usd"},
+                        fixed_amount: { amount: SHIPPING_PRICE * 100, currency: "usd"},
                         display_name: "Standard Shipping",
                     }
                 }
@@ -70,7 +104,7 @@ export async function POST() {
             console.log("Stripe session created but no URL returned");
             return NextResponse.json( {error: "Failed to create checkout session"}, { status: 500});
         }
-        return NextResponse.redirect(session.url, 303);
+        return NextResponse.json( { url: session.url })
     } catch (err) {
         console.log(err);
         const errorMessage = err instanceof Error ? err.message : 'Unknown error';
